@@ -437,12 +437,7 @@ plot_artifacts(TM014B, "TM014B")
 #   CD4+CD8+ (double positive) cells are assigned to whichever marker has the higher
 #   within-sample percentile; exact ties stay "CD4_CD8_DP".
 # Percentiles are computed per sample, so differences in staining between samples don't matter.
-
-# Which cells define the percentile scale for resolving CD4+CD8+ cells:
-#   "positive" = rank CD4 among CD4+ cells and CD8 among CD8+ cells (recommended)
-#   "tcells"   = rank both among CD3+SOX10- cells
-#   "all"      = rank both among all cells in the sample
-PCTL_REFERENCE <- "positive"
+# CD4 is ranked among CD4+ cells and CD8 among CD8+ cells.
 
 pctl_rank <- function(x, ref) {
   ref <- ref[!is.na(ref)]
@@ -460,13 +455,8 @@ phenotype_tcells <- function(df) {
   sox <- pos("SOX10")
   t_candidate <- cd3 & !sox
 
-  ref <- switch(PCTL_REFERENCE,
-                positive = list(cd4 = cd4,         cd8 = cd8),
-                tcells   = list(cd4 = t_candidate, cd8 = t_candidate),
-                all      = list(cd4 = TRUE,        cd8 = TRUE),
-                stop("PCTL_REFERENCE must be 'positive', 'tcells' or 'all'"))
-  cd4_p <- pctl_rank(df$CD4, df$CD4[ref$cd4])
-  cd8_p <- pctl_rank(df$CD8, df$CD8[ref$cd8])
+  cd4_p <- pctl_rank(df$CD4, df$CD4[cd4])
+  cd8_p <- pctl_rank(df$CD8, df$CD8[cd8])
 
   dn <- t_candidate & !cd4 & !cd8
   dp <- t_candidate &  cd4 &  cd8
